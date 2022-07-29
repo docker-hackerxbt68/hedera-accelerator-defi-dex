@@ -84,31 +84,11 @@ contract Swap is HederaTokenService {
 
     function swapToken(address to, address _tokenA, address _tokenB, int64 _deltaAQty, int64 _deltaBQty) external {
         require(_tokenA == pair.tokenA.tokenAddress || _tokenB == pair.tokenB.tokenAddress, "Pls pass correct token to swap.");
-        int64 deltaAQty;
-        int64 deltaBQty;
 
         if (_tokenA == pair.tokenA.tokenAddress) {
-            require(_tokenA == pair.tokenA.tokenAddress && _tokenB != pair.tokenB.tokenAddress, "Token A should have correct address and token B address will be ignored.");
-            deltaBQty = (pair.tokenB.tokenQty * _deltaAQty) / (pair.tokenA.tokenQty + _deltaAQty);
-            pair.tokenA.tokenQty += _deltaAQty;  
-            int response = HederaTokenService.transferToken(pair.tokenA.tokenAddress, to, address(this), _deltaAQty);
-            require(response == HederaResponseCodes.SUCCESS, "swapTokenA: Transfering token A to contract failed with status code");
-
-            pair.tokenB.tokenQty -= deltaBQty;
-            HederaTokenService.associateToken(to, _tokenB);
-            response = HederaTokenService.transferToken(pair.tokenB.tokenAddress, address(this), to, deltaBQty);
-            require(response == HederaResponseCodes.SUCCESS, "swapTokenA: Transfering token B to contract failed with status code");
+            doTokenASwap(to, _tokenA, _tokenB, _deltaAQty);
         } else {
-            require(_tokenA != pair.tokenA.tokenAddress && _tokenB == pair.tokenB.tokenAddress, "Token B should have correct address and token A address will be ignored.");
-            deltaAQty = (pair.tokenA.tokenQty * _deltaBQty) / (pair.tokenB.tokenQty + _deltaBQty);
-            pair.tokenB.tokenQty += _deltaBQty;
-            int response = HederaTokenService.transferToken(pair.tokenB.tokenAddress, to, address(this), _deltaBQty);
-            require(response == HederaResponseCodes.SUCCESS, "swapTokenB: Transfering token B to contract failed with status code");
-
-            pair.tokenA.tokenQty -= deltaAQty;
-            HederaTokenService.associateToken(to, _tokenA);
-            response = HederaTokenService.transferToken(pair.tokenA.tokenAddress, address(this), to, deltaAQty);
-            require(response == HederaResponseCodes.SUCCESS, "swapTokenB: Transfering token A to contract failed with status code");
+            doTokenBSwap(to, _tokenA, _tokenB, _deltaBQty);
         }     
     }
 
@@ -119,5 +99,31 @@ contract Swap is HederaTokenService {
     function getContributorTokenShare(address fromAccount) public view returns (int64, int64) {
         LiquidityContributor memory liquidityContributor = liquidityContribution[fromAccount];
         return (liquidityContributor.pair.tokenA.tokenQty, liquidityContributor.pair.tokenB.tokenQty);
+    }
+
+    function doTokenASwap(address to, address _tokenA, address _tokenB, int64 _deltaAQty) private  {
+        require(_tokenA == pair.tokenA.tokenAddress && _tokenB != pair.tokenB.tokenAddress, "Token A should have correct address and token B address will be ignored.");
+        int64 deltaBQty = (pair.tokenB.tokenQty * _deltaAQty) / (pair.tokenA.tokenQty + _deltaAQty);
+        pair.tokenA.tokenQty += _deltaAQty;  
+        int response = HederaTokenService.transferToken(pair.tokenA.tokenAddress, to, address(this), _deltaAQty);
+        require(response == HederaResponseCodes.SUCCESS, "swapTokenA: Transfering token A to contract failed with status code");
+
+        pair.tokenB.tokenQty -= deltaBQty;
+        HederaTokenService.associateToken(to, _tokenB);
+        response = HederaTokenService.transferToken(pair.tokenB.tokenAddress, address(this), to, deltaBQty);
+        require(response == HederaResponseCodes.SUCCESS, "swapTokenA: Transfering token B to contract failed with status code");
+    }
+
+    function doTokenBSwap(address to, address _tokenA, address _tokenB, int64 _deltaBQty) private  {
+        require(_tokenA != pair.tokenA.tokenAddress && _tokenB == pair.tokenB.tokenAddress, "Token B should have correct address and token A address will be ignored.");
+        int64 deltaAQty = (pair.tokenA.tokenQty * _deltaBQty) / (pair.tokenB.tokenQty + _deltaBQty);
+        pair.tokenB.tokenQty += _deltaBQty;
+        int response = HederaTokenService.transferToken(pair.tokenB.tokenAddress, to, address(this), _deltaBQty);
+        require(response == HederaResponseCodes.SUCCESS, "swapTokenB: Transfering token B to contract failed with status code");
+
+        pair.tokenA.tokenQty -= deltaAQty;
+        HederaTokenService.associateToken(to, _tokenA);
+        response = HederaTokenService.transferToken(pair.tokenA.tokenAddress, address(this), to, deltaAQty);
+        require(response == HederaResponseCodes.SUCCESS, "swapTokenB: Transfering token A to contract failed with status code");
     }
 }
