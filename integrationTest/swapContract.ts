@@ -9,23 +9,6 @@ import {
   Client,
 } from "@hashgraph/sdk";
 dotenv.config();
-import Web3 from "web3";
-import * as fs from "fs";
-
-const web3 = new Web3;
-
-function decodeEvent(eventName, log, topics) {
-  let abi = getCompiledContract("./artifacts/contracts/SwapWithMock.sol/SwapWithMock.json");
-  const eventAbi = abi.find(event => (event.name === eventName && event.type === "event"));
-  const decodedLog = web3.eth.abi.decodeLog(eventAbi.inputs, log, topics);
-  return decodedLog;
-}
-
-const getCompiledContract = (filePath: string) => {
-  const rawdata: any = fs.readFileSync(filePath);
-  console.log(`Raw data ${rawdata}`);
-  return JSON.parse(rawdata);
-};
 
 const createClient = () => {
   const myAccountId = process.env.MY_ACCOUNT_ID;
@@ -49,10 +32,8 @@ const treasure = AccountId.fromString("0.0.47645191").toSolidityAddress();
 const treasureKey = PrivateKey.fromString(
   "308ed38983d9d20216d00371e174fe2d475dd32ac1450ffe2edfaab782b32fc5"
 );
-//const contractId = "0.0.47712695";
-//const contractId = "0.0.47728249";
 
-const contractId = "0.0.47728249";
+const contractId = "0.0.47712695";
 
 const createLiquidityPool = async () => {
   const tokenAQty = new BigNumber(10);
@@ -78,53 +59,6 @@ const createLiquidityPool = async () => {
   const transferTokenRx = await liquidityPoolTx.getReceipt(client);
   console.log(`Liquidity pool created: ${transferTokenRx.status}`);
   await pairCurrentPosition();
-};
-
-const createLiquidityPoolEvent = async () => {
-  const tokenAQty = new BigNumber(10);
-  const tokenBQty = new BigNumber(10);
-  console.log(
-    `Creating a pool of ${tokenAQty} units of token A and ${tokenBQty} units of token B.`
-  );
-  const liquidityPool = await new ContractExecuteTransaction()
-    .setContractId(contractId)
-    .setGas(2000000)
-    .setFunction(
-      "initializeContract",
-      new ContractFunctionParameters()
-        .addAddress(treasure)
-        .addAddress(tokenA)
-        .addAddress(tokenB)
-        .addInt64(tokenAQty)
-        .addInt64(tokenBQty)
-    )
-    .freezeWith(client)
-    .sign(treasureKey);
-  const liquidityPoolTx = await liquidityPool.execute(client);
-  const transferTokenRx = await liquidityPoolTx.getRecord(client);
-  transferTokenRx.contractFunctionResult?.logs.forEach((log) => {
-
-    let logStringHex = "0x".concat(Buffer.from(log.data).toString("hex"));
-
-		// get topics from log
-		let logTopics = [];
-		log.topics.forEach((topic) => {
-			logTopics.push("0x".concat(Buffer.from(topic).toString("hex")));
-		});
-
-		// decode the event data
-		const event = decodeEvent("SetMessage", logStringHex, logTopics.slice(1));
-
-		// output the from address stored in the event
-		console.log(
-			`Record event: from update to '${event.message}'`
-		);
-
-  }
-
-  );
-  //console.log(`Liquidity pool created: ${transferTokenRx.status}`);
-  //await pairCurrentPosition();
 };
 
 const addLiquidity = async () => {
@@ -244,7 +178,7 @@ const getContributorTokenShare = async () => {
 };
 
 async function main() {
-  await createLiquidityPoolEvent();
+  await createLiquidityPool();
   await addLiquidity();
   await removeLiquidity();
   await swapTokenA();
