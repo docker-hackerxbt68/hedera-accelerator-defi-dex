@@ -14,16 +14,7 @@ contract LPToken is AbstractLPToken {
              if (response != HederaResponseCodes.SUCCESS) {
                 revert ("Mint Failed");
              }
-             tokenShare[msg.sender] = tokenShare[msg.sender] + amount;
             return (response, _newTotalSupply, _serialNumbers);
-            // (bool success, bytes memory result) = address(tokenService).delegatecall(
-            // abi.encodeWithSelector(IBaseHTS.mintTokenPublic.selector,
-            // lpToken, amount));
-            // int64[] memory blank;
-            // if (success) {
-            //     tokenShare[msg.sender] = tokenShare[msg.sender] + amount;
-            // }
-            // return success ? abi.decode(result, (int, uint64, int64[])) : (HederaResponseCodes.UNKNOWN, 0, blank);
     }
 
     function associateTokenInternal(address account,  address _token) internal override  virtual returns(int) {
@@ -34,6 +25,10 @@ contract LPToken is AbstractLPToken {
     }
 
     function transferTokenInternal(address _token, address sender, address receiver, int64 amount) internal override virtual returns(int) {
-        return tokenService.transferTokenPublic(_token, sender, receiver, amount);
+        int responseCode = tokenService.transferTokenPublic(_token, sender, receiver, amount);
+        if (responseCode != HederaResponseCodes.SUCCESS) {
+                revert ("LP Token Transfer Fail");
+        }
+        return responseCode;
     }
 }
