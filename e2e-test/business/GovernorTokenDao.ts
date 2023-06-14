@@ -17,7 +17,7 @@ const INITIALIZE = "initialize";
 const CREATE_PROPOSAL = "createProposal";
 const GET_ALL_PROPOSALS = "getAllProposals";
 const GET_GOVERNOR_TOKEN_TRANSFER_CONTRACT_ADDRESS =
-  "getGovernorTokenTransferContractAddress";
+  "getGovernorContractAddress";
 
 export const DEFAULT_DESCRIPTION = "description";
 export const DEFAULT_LINK = "https://defi-ui.hedera.com/governance";
