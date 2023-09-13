@@ -23,9 +23,11 @@ import ContractUpgradeGovernor from "../../e2e-test/business/ContractUpgradeGove
 
 const DAO_DESC = "Lorem Ipsum is simply dummy text";
 const DAO_ADMIN = clientsInfo.uiUserId.toSolidityAddress();
+const DAO_ADMIN_CLIENT = clientsInfo.uiUserClient;
 const DAO_LOGO_URL = "https://defi-ui.hedera.com/";
 const DAO_TOKEN_ID = dex.GOVERNANCE_DAO_TWO_TOKEN_ID;
 const DAO_WEB_LINKS = ["LINKEDIN", "https://linkedin.com"];
+const DAO_INFO_URL = "https://daoinfo.com";
 
 const FT_TRANSFER_TOKEN_ID = TokenId.fromString(dex.TOKEN_LAB49_1);
 const FT_TRANSFER_TOKEN_AMOUNT = 1e8;
@@ -37,14 +39,17 @@ const HBAR_TRANSFER_AMOUNT = Hbar.from(1, HbarUnit.Hbar)
   .toNumber();
 
 async function main() {
+  // only for dev testing
+  // await createNewCopies();
+  const tokenHolderFactory = new FTTokenHolderFactory();
+  await tokenHolderFactory.initialize();
+
   const daoFactory = new FTDAOFactory();
-  await daoFactory.initialize(
-    clientsInfo.operatorClient,
-    new FTTokenHolderFactory()
-  );
+  await daoFactory.initialize(clientsInfo.operatorClient, tokenHolderFactory);
   await daoFactory.createDAO(
     dex.GOVERNANCE_DAO_TWO,
     DAO_LOGO_URL,
+    DAO_INFO_URL,
     DAO_DESC,
     DAO_WEB_LINKS,
     DAO_TOKEN_ID.toSolidityAddress(),
@@ -58,6 +63,7 @@ async function main() {
   const daoAddresses = await daoFactory.getDAOs();
   const daoAddress = daoAddresses.pop()!;
   await executeGovernanceProposals(daoFactory, daoAddress, DAO_TOKEN_ID);
+  await updateDaoInfo(daoFactory, daoAddress);
   await checkAndUpdateGovernanceLogics(daoFactory);
 }
 
@@ -225,6 +231,18 @@ export async function executeGovernanceProposals(
   );
 }
 
+async function updateDaoInfo(daoFactory: FTDAOFactory, daoEvmAddress: string) {
+  const dao = await daoFactory.getGovernorTokenDaoInstance(daoEvmAddress);
+  await dao.updateDaoInfo(
+    "Governor Token Dao - New",
+    "dao url - New",
+    "info url - New",
+    "desc - New",
+    [...DAO_WEB_LINKS, "https://github.com"],
+    DAO_ADMIN_CLIENT
+  );
+}
+
 async function checkAndUpdateGovernanceLogics(daoFactory: FTDAOFactory) {
   const roleBasedAccess = new SystemRoleBasedAccess();
   const hasRole = await roleBasedAccess.checkIfChildProxyAdminRoleGiven();
@@ -242,6 +260,13 @@ async function checkAndUpdateGovernanceLogics(daoFactory: FTDAOFactory) {
     deployedItems.get(ContractService.GOVERNOR_TEXT).address,
     deployedItems.get(ContractService.GOVERNOR_UPGRADE).address
   );
+}
+
+async function createNewCopies() {
+  const deployment = new Deployment();
+  await deployment.deployProxyAndSave(ContractService.FT_DAO_FACTORY);
+  await deployment.deployProxyAndSave(ContractService.FT_TOKEN_HOLDER_FACTORY);
+  new ContractService().makeLatestDeploymentAsDefault();
 }
 
 if (require.main === module) {
