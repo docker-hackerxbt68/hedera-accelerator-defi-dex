@@ -60,7 +60,7 @@ jobs:
         run: npx hardhat coverage
 
       - name: Save user inputs
-        uses: step-security/create-json@e9f9f5f279f9a523b1912649e1d533ef8c9b813a # v1.2.3
+        uses: step-security/create-json@644db2d75affa40201458103dace6ae6bd6dcae9 # v1.2.6
         id: create-json
         with:
           name: "deployment/scripts/workflow-inputs.json"
